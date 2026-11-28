@@ -14,14 +14,32 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout repository
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "Nexshivi"
+          git config user.email "${{ secrets.CONTRIBUTION_EMAIL }}"
 
       - name: Generate Commit Invaders
         uses: Goblinlordx/commit-invaders@v1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           github_user_name: ${{ github.repository_owner }}
+
+      - name: Commit and push generated files
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Update Commit Invaders"
+          git push origin HEAD:main
 
 
 
