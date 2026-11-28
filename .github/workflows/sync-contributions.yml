@@ -1,0 +1,45 @@
+
+name: Sync Contributions
+
+on:
+  workflow_run:
+    workflows: ["Generate Commit Invaders"]
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch output branch
+        run: git fetch origin output
+
+      - name: Copy generated SVGs
+        run: |
+          git checkout origin/output -- commit-invaders.svg
+          git checkout origin/output -- commit-invaders-dark.svg
+
+      - name: Commit SVG updates
+        env:
+          CONTRIBUTION_EMAIL: ${{ secrets.CONTRIBUTION_EMAIL }}
+        run: |
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "$CONTRIBUTION_EMAIL"
+          git add commit-invaders.svg commit-invaders-dark.svg
+
+          if git diff --cached --quiet; then
+            echo "No SVG changes to sync."
+          else
+            git commit -m "Update Commit Invaders contribution animation"
+            git push origin HEAD:main
+          fi
